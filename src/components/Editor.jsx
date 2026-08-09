@@ -1,10 +1,9 @@
 import { useEditor, EditorContent } from '@tiptap/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Strike from '@tiptap/extension-strike';
 import Link from '@tiptap/extension-link';
-import Image from '@tiptap/extension-image';
 import Table from '@tiptap/extension-table';
 import TableRow from '@tiptap/extension-table-row';
 import TableCell from '@tiptap/extension-table-cell';
@@ -18,11 +17,13 @@ import TextStyle from '@tiptap/extension-text-style';
 import Color from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
 import { common, createLowlight } from 'lowlight';
+import { ResizableImageExtension } from './ResizableImageExtension';
 import Toolbar from './Toolbar';
 import JsonPreview from './JsonPreview';
 import BubbleMenuAi from './BubbleMenuAi';
 import SearchReplace from './SearchReplace';
 import SlashCommand from './SlashCommand';
+import ImageModal from './ImageModal';
 
 const lowlight = createLowlight(common);
 const AUTOSAVE_KEY = 'nenogram_doc';
@@ -36,8 +37,11 @@ function fileToBase64(file) {
   });
 }
 
-export default function Editor({ onEditorReady, focusMode, onOpenAi, settings }) {
+export default function Editor({ onEditorReady, focusMode, onOpenAi }) {
   const [searchOpen, setSearchOpen] = useState(false);
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const dropIndicatorRef = useRef(null);
+  const editorScrollRef = useRef(null);
 
   const savedContent = (() => {
     try {
@@ -48,28 +52,68 @@ export default function Editor({ onEditorReady, focusMode, onOpenAi, settings })
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ codeBlock: false, blockquote: false, strike: false }),
-      Underline, Strike, TextStyle, Color,
+      StarterKit.configure({
+        codeBlock: false,
+        blockquote: false,
+        strike: false,
+      }),
+      Underline,
+      Strike,
+      TextStyle,
+      Color,
       Highlight.configure({ multicolor: true }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
-      Link.configure({ openOnClick: false, HTMLAttributes: { class: 'editor-link' } }),
-      Image,
+      Link.configure({
+        openOnClick: false,
+        HTMLAttributes: { class: 'editor-link' },
+      }),
+      ResizableImageExtension,
       Table.configure({ resizable: true }),
-      TableRow, TableCell, TableHeader,
+      TableRow,
+      TableCell,
+      TableHeader,
       CodeBlockLowlight.configure({ lowlight }),
       Blockquote,
       CharacterCount,
       Placeholder.configure({
-        placeholder: settings?.placeholder || 'Type / for commands or start writing...',
+        placeholder: 'Type / for commands or start writing...',
       }),
     ],
     content: savedContent || '<p></p>',
     editorProps: {
       attributes: {
         class: 'tiptap-editor',
-        spellcheck: settings?.spellCheck !== false ? 'true' : 'false',
+        spellcheck: 'true',
       },
       handleDrop(view, event) {
+        const nodeType = event.dataTransfer?.getData('application/nenogram-node-type');
+        const fromPosStr = event.dataTransfer?.getData('application/nenogram-node-pos');
+
+        if (nodeType === 'image' && fromPosStr) {
+          event.preventDefault();
+          hideDropIndicator();
+
+          const fromPos = parseInt(fromPosStr, 10);
+          const coords = { left: event.clientX, top: event.clientY };
+          const dropResult = view.posAtCoords(coords);
+          if (!dropResult) return true;
+
+          const toPos = dropResult.pos;
+          const { state, dispatch } = view;
+          const node = state.doc.nodeAt(fromPos);
+          if (!node) return true;
+
+          const tr = state.tr;
+          const insertPos = fromPos < toPos
+            ? toPos - node.nodeSize
+            : toPos;
+
+          tr.delete(fromPos, fromPos + node.nodeSize);
+          tr.insert(insertPos, node);
+          dispatch(tr);
+          return true;
+        }
+
         const files = Array.from(event.dataTransfer?.files || []);
         const imageFile = files.find(f => f.type.startsWith('image/'));
         if (!imageFile) return false;
@@ -77,7 +121,8 @@ export default function Editor({ onEditorReady, focusMode, onOpenAi, settings })
         fileToBase64(imageFile).then(base64 => {
           const { schema } = view.state;
           const node = schema.nodes.image.create({ src: base64 });
-          view.dispatch(view.state.tr.replaceSelectionWith(node));
+          const transaction = view.state.tr.replaceSelectionWith(node);
+          view.dispatch(transaction);
         });
         return true;
       },
@@ -90,15 +135,16 @@ export default function Editor({ onEditorReady, focusMode, onOpenAi, settings })
         fileToBase64(file).then(base64 => {
           const { schema } = view.state;
           const node = schema.nodes.image.create({ src: base64 });
-          view.dispatch(view.state.tr.replaceSelectionWith(node));
+          const transaction = view.state.tr.replaceSelectionWith(node);
+          view.dispatch(transaction);
         });
         return true;
       },
     },
     onUpdate({ editor }) {
-      if (settings?.autosave !== false) {
-        try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(editor.getJSON())); } catch {}
-      }
+      try {
+        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(editor.getJSON()));
+      } catch {}
     },
   });
 
@@ -117,6 +163,38 @@ export default function Editor({ onEditorReady, focusMode, onOpenAi, settings })
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
+  const showDropIndicator = (y) => {
+    const el = dropIndicatorRef.current;
+    if (!el) return;
+    el.style.display = 'block';
+    el.style.top = y + 'px';
+  };
+
+  const hideDropIndicator = () => {
+    const el = dropIndicatorRef.current;
+    if (el) el.style.display = 'none';
+  };
+
+  const handleDragOver = (e) => {
+    const nodeType = e.dataTransfer?.types?.includes('application/nenogram-node-type');
+    if (!nodeType) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    const scrollEl = editorScrollRef.current;
+    if (!scrollEl) return;
+    const rect = scrollEl.getBoundingClientRect();
+    showDropIndicator(e.clientY - rect.top + scrollEl.scrollTop);
+  };
+
+  const handleDragLeave = () => {
+    hideDropIndicator();
+  };
+
+  const handleImageInsert = (src) => {
+    if (!editor || !src) return;
+    editor.chain().focus().setImage({ src }).run();
+  };
+
   if (!editor) return null;
 
   const wordCount = editor.storage.characterCount.words();
@@ -127,23 +205,36 @@ export default function Editor({ onEditorReady, focusMode, onOpenAi, settings })
     <div className='editor-container'>
       <BubbleMenuAi editor={editor} onOpenAi={onOpenAi} />
       <SlashCommand editor={editor} />
+      <ImageModal
+        open={imageModalOpen}
+        onClose={() => setImageModalOpen(false)}
+        onInsert={handleImageInsert}
+      />
       <div className={focusMode ? 'toolbar-wrap focus' : 'toolbar-wrap'}>
-        <Toolbar editor={editor} onSearchOpen={() => setSearchOpen(true)} />
+        <Toolbar
+          editor={editor}
+          onSearchOpen={() => setSearchOpen(true)}
+          onImageOpen={() => setImageModalOpen(true)}
+        />
       </div>
       {searchOpen && <SearchReplace editor={editor} onClose={() => setSearchOpen(false)} />}
-      <div className='editor-scroll'>
+      <div
+        className='editor-scroll'
+        ref={editorScrollRef}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+      >
+        <div className='drop-indicator' ref={dropIndicatorRef} />
         <div className='editor-prose'>
           <EditorContent editor={editor} />
         </div>
       </div>
-      {settings?.showStatusBar !== false && (
-        <div className='editor-statusbar'>
-          <span>{wordCount} words</span>
-          <span>{charCount} characters</span>
-          <span>{readingTime} min read</span>
-          <JsonPreview editor={editor} />
-        </div>
-      )}
+      <div className='editor-statusbar'>
+        <span>{wordCount} words</span>
+        <span>{charCount} characters</span>
+        <span>{readingTime} min read</span>
+        <JsonPreview editor={editor} />
+      </div>
     </div>
   );
 }

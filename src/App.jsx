@@ -2,8 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import Editor from './components/Editor';
 import Sidebar from './components/Sidebar';
 import AiPanel from './components/AiPanel';
-import Settings, { loadSettings, defaultSettings } from './components/Settings';
-import { Focus, Sparkles } from 'lucide-react';
+import SettingsModal from './components/SettingsModal';
+import { Focus, Sparkles, Settings } from 'lucide-react';
 
 const TITLE_KEY = 'nenogram_title';
 
@@ -11,22 +11,11 @@ export default function App() {
   const [focusMode, setFocusMode] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [aiOpen, setAiOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('editor');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [editorRef, setEditorRef] = useState(null);
   const [title, setTitle] = useState(() => localStorage.getItem(TITLE_KEY) || 'Untitled Document');
   const [editingTitle, setEditingTitle] = useState(false);
-  const [settings, setSettings] = useState(() => loadSettings() || defaultSettings);
   const titleRef = useRef(null);
-
-  const tabs = ['Editor', 'Preview', 'Settings'];
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', settings.theme);
-    document.documentElement.setAttribute('data-font', settings.fontFamily);
-    document.documentElement.setAttribute('data-width', settings.editorWidth);
-    document.documentElement.setAttribute('data-line-height', settings.lineHeight);
-    document.documentElement.style.setProperty('--editor-font-size', settings.fontSize + 'px');
-  }, [settings]);
 
   useEffect(() => {
     if (editingTitle && titleRef.current) {
@@ -65,15 +54,6 @@ export default function App() {
             onKeyDown={handleTitleKeyDown}
             title='Click to edit title'
           >{title}</div>
-          <nav className='app-tabs'>
-            {tabs.map(tab => (
-              <button
-                key={tab}
-                className={activeTab === tab.toLowerCase() ? 'app-tab active' : 'app-tab'}
-                onClick={() => setActiveTab(tab.toLowerCase())}
-              >{tab}</button>
-            ))}
-          </nav>
         </div>
         <div className='app-header-right'>
           <button
@@ -86,6 +66,11 @@ export default function App() {
             onClick={() => setFocusMode(!focusMode)}
             title='Focus Mode'
           ><Focus size={14} /><span>Focus</span></button>
+          <button
+            className={settingsOpen ? 'header-btn active' : 'header-btn'}
+            onClick={() => setSettingsOpen(true)}
+            title='Settings'
+          ><Settings size={14} /><span>Settings</span></button>
         </div>
       </header>
 
@@ -97,19 +82,16 @@ export default function App() {
           focusMode={focusMode}
         />
         <main className='app-main'>
-          {activeTab === 'settings' ? (
-            <Settings settings={settings} onChange={setSettings} />
-          ) : (
-            <Editor
-              onEditorReady={setEditorRef}
-              focusMode={focusMode}
-              onOpenAi={() => setAiOpen(true)}
-              settings={settings}
-            />
-          )}
+          <Editor
+            onEditorReady={setEditorRef}
+            focusMode={focusMode}
+            onOpenAi={() => setAiOpen(true)}
+          />
         </main>
         <AiPanel open={aiOpen} onClose={() => setAiOpen(false)} />
       </div>
+
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
 }
