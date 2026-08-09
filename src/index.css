@@ -257,3 +257,185 @@ body { background: var(--bg-primary); color: var(--text-primary); font-family: v
 .slash-item.active .slash-icon { color: var(--accent); }
 
 .tiptap-editor mark { border-radius: 2px; padding: 0.1em 0.15em; }
+
+/* ── Settings Panel ─────────────────────────────────── */
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-primary);
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  height: 44px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: -0.01em;
+  flex-shrink: 0;
+}
+
+.settings-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-section-title {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  padding: 0 0 10px;
+  margin: 0;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.settings-row:last-child { border-bottom: none; }
+
+.settings-row.column {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.settings-value {
+  color: var(--text-faint);
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  margin-left: 6px;
+}
+
+.settings-select {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s;
+  min-width: 120px;
+}
+.settings-select:focus { border-color: var(--border-focus); }
+
+.settings-range {
+  width: 140px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.settings-input {
+  width: 100%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-family: var(--font-sans);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.settings-input:focus { border-color: var(--accent); }
+
+.settings-toggle-group { display: flex; gap: 4px; }
+.toggle-btn {
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  text-transform: capitalize;
+  transition: all 0.15s;
+}
+.toggle-btn:hover { color: var(--text-primary); border-color: var(--border-focus); }
+.toggle-btn.active { background: var(--accent-muted); border-color: var(--accent); color: var(--accent); }
+
+.settings-switch {
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.settings-switch.on { background: var(--accent); border-color: var(--accent); }
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  transition: left 0.2s, background 0.2s;
+}
+.settings-switch.on .switch-thumb { left: 16px; background: var(--bg-primary); }
+
+.settings-danger-btn {
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.settings-danger-btn:hover { border-color: #e53e3e; color: #e53e3e; background: rgba(229,62,62,0.08); }
+
+/* ── Settings-driven CSS vars ───────────────────────── */
+:root { --editor-font-size: 16px; }
+
+[data-font='sans']  .tiptap-editor { font-family: var(--font-sans); }
+[data-font='serif'] .tiptap-editor { font-family: Georgia, 'Times New Roman', serif; }
+[data-font='mono']  .tiptap-editor { font-family: var(--font-mono); }
+
+.tiptap-editor { font-size: var(--editor-font-size); }
+
+[data-line-height='compact'] .tiptap-editor { line-height: 1.4; }
+[data-line-height='normal']  .tiptap-editor { line-height: 1.85; }
+[data-line-height='relaxed'] .tiptap-editor { line-height: 2.2; }
+
+[data-width='narrow']  .editor-prose { max-width: 520px; }
+[data-width='medium']  .editor-prose { max-width: 720px; }
+[data-width='wide']    .editor-prose { max-width: 960px; }
+[data-width='full']    .editor-prose { max-width: 100%; }

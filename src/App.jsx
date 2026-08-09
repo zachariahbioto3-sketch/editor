@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import Editor from './components/Editor';
 import Sidebar from './components/Sidebar';
 import AiPanel from './components/AiPanel';
+import Settings, { loadSettings, defaultSettings } from './components/Settings';
 import { Focus, Sparkles } from 'lucide-react';
 
 const TITLE_KEY = 'nenogram_title';
@@ -14,9 +15,18 @@ export default function App() {
   const [editorRef, setEditorRef] = useState(null);
   const [title, setTitle] = useState(() => localStorage.getItem(TITLE_KEY) || 'Untitled Document');
   const [editingTitle, setEditingTitle] = useState(false);
+  const [settings, setSettings] = useState(() => loadSettings() || defaultSettings);
   const titleRef = useRef(null);
 
   const tabs = ['Editor', 'Preview', 'Settings'];
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', settings.theme);
+    document.documentElement.setAttribute('data-font', settings.fontFamily);
+    document.documentElement.setAttribute('data-width', settings.editorWidth);
+    document.documentElement.setAttribute('data-line-height', settings.lineHeight);
+    document.documentElement.style.setProperty('--editor-font-size', settings.fontSize + 'px');
+  }, [settings]);
 
   useEffect(() => {
     if (editingTitle && titleRef.current) {
@@ -36,14 +46,8 @@ export default function App() {
   };
 
   const handleTitleKeyDown = (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      titleRef.current?.blur();
-    }
-    if (e.key === 'Escape') {
-      titleRef.current.innerText = title;
-      titleRef.current?.blur();
-    }
+    if (e.key === 'Enter') { e.preventDefault(); titleRef.current?.blur(); }
+    if (e.key === 'Escape') { titleRef.current.innerText = title; titleRef.current?.blur(); }
   };
 
   return (
@@ -60,18 +64,14 @@ export default function App() {
             onBlur={handleTitleBlur}
             onKeyDown={handleTitleKeyDown}
             title='Click to edit title'
-          >
-            {title}
-          </div>
+          >{title}</div>
           <nav className='app-tabs'>
             {tabs.map(tab => (
               <button
                 key={tab}
                 className={activeTab === tab.toLowerCase() ? 'app-tab active' : 'app-tab'}
                 onClick={() => setActiveTab(tab.toLowerCase())}
-              >
-                {tab}
-              </button>
+              >{tab}</button>
             ))}
           </nav>
         </div>
@@ -80,18 +80,12 @@ export default function App() {
             className={aiOpen ? 'header-btn active' : 'header-btn'}
             onClick={() => setAiOpen(!aiOpen)}
             title='AI Assistant'
-          >
-            <Sparkles size={14} />
-            <span>AI</span>
-          </button>
+          ><Sparkles size={14} /><span>AI</span></button>
           <button
             className={focusMode ? 'header-btn active' : 'header-btn'}
             onClick={() => setFocusMode(!focusMode)}
             title='Focus Mode'
-          >
-            <Focus size={14} />
-            <span>Focus</span>
-          </button>
+          ><Focus size={14} /><span>Focus</span></button>
         </div>
       </header>
 
@@ -103,11 +97,16 @@ export default function App() {
           focusMode={focusMode}
         />
         <main className='app-main'>
-          <Editor
-            onEditorReady={setEditorRef}
-            focusMode={focusMode}
-            onOpenAi={() => setAiOpen(true)}
-          />
+          {activeTab === 'settings' ? (
+            <Settings settings={settings} onChange={setSettings} />
+          ) : (
+            <Editor
+              onEditorReady={setEditorRef}
+              focusMode={focusMode}
+              onOpenAi={() => setAiOpen(true)}
+              settings={settings}
+            />
+          )}
         </main>
         <AiPanel open={aiOpen} onClose={() => setAiOpen(false)} />
       </div>

@@ -36,7 +36,7 @@ function fileToBase64(file) {
   });
 }
 
-export default function Editor({ onEditorReady, focusMode, onOpenAi }) {
+export default function Editor({ onEditorReady, focusMode, onOpenAi, settings }) {
   const [searchOpen, setSearchOpen] = useState(false);
 
   const savedContent = (() => {
@@ -48,40 +48,28 @@ export default function Editor({ onEditorReady, focusMode, onOpenAi }) {
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({
-        codeBlock: false,
-        blockquote: false,
-        strike: false,
-      }),
-      Underline,
-      Strike,
-      TextStyle,
-      Color,
+      StarterKit.configure({ codeBlock: false, blockquote: false, strike: false }),
+      Underline, Strike, TextStyle, Color,
       Highlight.configure({ multicolor: true }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
-      Link.configure({
-        openOnClick: false,
-        HTMLAttributes: { class: 'editor-link' },
-      }),
+      Link.configure({ openOnClick: false, HTMLAttributes: { class: 'editor-link' } }),
       Image,
       Table.configure({ resizable: true }),
-      TableRow,
-      TableCell,
-      TableHeader,
+      TableRow, TableCell, TableHeader,
       CodeBlockLowlight.configure({ lowlight }),
       Blockquote,
       CharacterCount,
       Placeholder.configure({
-        placeholder: 'Type / for commands or start writing...',
+        placeholder: settings?.placeholder || 'Type / for commands or start writing...',
       }),
     ],
     content: savedContent || '<p></p>',
     editorProps: {
       attributes: {
         class: 'tiptap-editor',
-        spellcheck: 'true',
+        spellcheck: settings?.spellCheck !== false ? 'true' : 'false',
       },
-      handleDrop(view, event, slice, moved) {
+      handleDrop(view, event) {
         const files = Array.from(event.dataTransfer?.files || []);
         const imageFile = files.find(f => f.type.startsWith('image/'));
         if (!imageFile) return false;
@@ -89,8 +77,7 @@ export default function Editor({ onEditorReady, focusMode, onOpenAi }) {
         fileToBase64(imageFile).then(base64 => {
           const { schema } = view.state;
           const node = schema.nodes.image.create({ src: base64 });
-          const transaction = view.state.tr.replaceSelectionWith(node);
-          view.dispatch(transaction);
+          view.dispatch(view.state.tr.replaceSelectionWith(node));
         });
         return true;
       },
@@ -103,16 +90,15 @@ export default function Editor({ onEditorReady, focusMode, onOpenAi }) {
         fileToBase64(file).then(base64 => {
           const { schema } = view.state;
           const node = schema.nodes.image.create({ src: base64 });
-          const transaction = view.state.tr.replaceSelectionWith(node);
-          view.dispatch(transaction);
+          view.dispatch(view.state.tr.replaceSelectionWith(node));
         });
         return true;
       },
     },
     onUpdate({ editor }) {
-      try {
-        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(editor.getJSON()));
-      } catch {}
+      if (settings?.autosave !== false) {
+        try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(editor.getJSON())); } catch {}
+      }
     },
   });
 
@@ -150,12 +136,14 @@ export default function Editor({ onEditorReady, focusMode, onOpenAi }) {
           <EditorContent editor={editor} />
         </div>
       </div>
-      <div className='editor-statusbar'>
-        <span>{wordCount} words</span>
-        <span>{charCount} characters</span>
-        <span>{readingTime} min read</span>
-        <JsonPreview editor={editor} />
-      </div>
+      {settings?.showStatusBar !== false && (
+        <div className='editor-statusbar'>
+          <span>{wordCount} words</span>
+          <span>{charCount} characters</span>
+          <span>{readingTime} min read</span>
+          <JsonPreview editor={editor} />
+        </div>
+      )}
     </div>
   );
 }
