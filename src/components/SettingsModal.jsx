@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { X, Type, Layout, Save, Trash2, Download, FileJson, AlignLeft } from 'lucide-react';
+import { X, FileJson, Trash2, Sun, Moon } from 'lucide-react';
+import { loadTheme, saveTheme, applyTheme, defaultAccent } from '../themeStore';
 
 const AUTOSAVE_KEY = 'nenogram_doc';
 const TITLE_KEY = 'nenogram_title';
@@ -61,6 +62,13 @@ function Slider({ value, onChange, min, max, step, unit }) {
   );
 }
 
+function hexToRgbInline(hex) {
+  const clean = hex.replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+  const n = parseInt(full, 16);
+  return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+}
+
 export default function SettingsModal({ open, onClose }) {
   const [active, setActive] = useState('Editor');
 
@@ -71,6 +79,25 @@ export default function SettingsModal({ open, onClose }) {
   const [font, setFont] = useState(() => localStorage.getItem('s_font') || 'geist');
   const [width, setWidth] = useState(() => Number(localStorage.getItem('s_width') || 680));
 
+  const [savedSnapshot] = useState(() => loadTheme());
+  const [localTheme, setLocalTheme] = useState(() => loadTheme().theme);
+  const [localAccent, setLocalAccent] = useState(() => loadTheme().accent);
+
+  const handleThemeChange = (t) => {
+    setLocalTheme(t);
+    applyTheme(t, localAccent);
+  };
+
+  const handleAccentChange = (a) => {
+    setLocalAccent(a);
+    applyTheme(localTheme, a);
+  };
+
+  const handleClose = () => {
+    applyTheme(savedSnapshot.theme, savedSnapshot.accent);
+    onClose();
+  };
+
   const save = () => {
     localStorage.setItem('s_fontSize', fontSize);
     localStorage.setItem('s_lineHeight', lineHeight);
@@ -78,6 +105,8 @@ export default function SettingsModal({ open, onClose }) {
     localStorage.setItem('s_autosave', autosave);
     localStorage.setItem('s_font', font);
     localStorage.setItem('s_width', width);
+    saveTheme(localTheme, localAccent);
+    window.dispatchEvent(new CustomEvent('nenogram:settings-saved'));
     onClose();
   };
 
@@ -104,12 +133,12 @@ export default function SettingsModal({ open, onClose }) {
   if (!open) return null;
 
   return (
-    <div className='settings-overlay' onClick={onClose}>
+    <div className='settings-overlay' onClick={handleClose}>
       <div className='settings-modal' onClick={e => e.stopPropagation()}>
 
         <div className='settings-header'>
           <span className='settings-title'>Settings</span>
-          <button className='settings-close' onClick={onClose}><X size={15} /></button>
+          <button className='settings-close' onClick={handleClose}><X size={15} /></button>
         </div>
 
         <div className='settings-body'>
@@ -137,8 +166,23 @@ export default function SettingsModal({ open, onClose }) {
                   <Row label='Font Family' hint='Editor typeface'>
                     <Select value={font} onChange={setFont} options={[
                       { value: 'geist', label: 'Geist (Default)' },
+                      { value: 'inter', label: 'Inter' },
+                      { value: 'lato', label: 'Lato' },
+                      { value: 'nunito', label: 'Nunito' },
+                      { value: 'dm-sans', label: 'DM Sans' },
+                      { value: 'plus-jakarta', label: 'Plus Jakarta Sans' },
+                      { value: 'outfit', label: 'Outfit' },
+                      { value: 'merriweather', label: 'Merriweather' },
+                      { value: 'lora', label: 'Lora' },
+                      { value: 'playfair', label: 'Playfair Display' },
+                      { value: 'source-serif', label: 'Source Serif 4' },
+                      { value: 'eb-garamond', label: 'EB Garamond' },
+                      { value: 'crimson', label: 'Crimson Pro' },
                       { value: 'mono', label: 'JetBrains Mono' },
-                      { value: 'serif', label: 'Georgia (Serif)' },
+                      { value: 'fira-code', label: 'Fira Code' },
+                      { value: 'source-code', label: 'Source Code Pro' },
+                      { value: 'ibm-plex', label: 'IBM Plex Mono' },
+                      { value: 'serif', label: 'Georgia' },
                       { value: 'system', label: 'System UI' },
                     ]} />
                   </Row>
@@ -162,19 +206,62 @@ export default function SettingsModal({ open, onClose }) {
                   </Row>
                 </Section>
                 <Section title='Theme'>
-                  <Row label='Color Theme' hint='More themes coming soon'>
-                    <Select value='dark' onChange={() => {}} options={[
-                      { value: 'dark', label: 'Dark (Default)' },
-                      { value: 'light', label: 'Light (Coming Soon)' },
-                      { value: 'sepia', label: 'Sepia (Coming Soon)' },
-                    ]} />
+                  <Row label='Color Theme' hint='Applies instantly across the entire UI'>
+                    <div className='settings-theme-toggle'>
+                      <button
+                        className={`theme-mode-btn ${localTheme === 'light' ? 'active' : ''}`}
+                        onClick={() => handleThemeChange('light')}
+                        title='Light mode'
+                      >
+                        <Sun size={13} />
+                        <span>Light</span>
+                      </button>
+                      <button
+                        className={`theme-mode-btn ${localTheme === 'dark' ? 'active' : ''}`}
+                        onClick={() => handleThemeChange('dark')}
+                        title='Dark mode'
+                      >
+                        <Moon size={13} />
+                        <span>Dark</span>
+                      </button>
+                    </div>
                   </Row>
-                  <Row label='Accent Color' hint='UI highlight color'>
-                    <Select value='blue' onChange={() => {}} options={[
-                      { value: 'blue', label: '#adc6ff (Default)' },
-                      { value: 'green', label: 'Mint (Coming Soon)' },
-                      { value: 'purple', label: 'Lavender (Coming Soon)' },
-                    ]} />
+                  <Row label='Accent Color' hint='Applied to all interactive elements in real time'>
+                    <div className='settings-accent-wrap'>
+                      <input
+                        type='color'
+                        className='settings-color-picker'
+                        value={localAccent}
+                        onChange={e => handleAccentChange(e.target.value)}
+                      />
+                      <span className='settings-accent-hex'>{localAccent}</span>
+                      <button
+                        className='settings-accent-reset'
+                        onClick={() => handleAccentChange(defaultAccent)}
+                        title='Reset to default'
+                      >Reset</button>
+                    </div>
+                  </Row>
+                  <Row label='Preview' hint='Current accent applied live'>
+                    <div className='settings-accent-preview'>
+                      <div className='accent-preview-bar' style={{ background: localAccent }} />
+                      <div
+                        className='accent-preview-chip'
+                        style={{
+                          background: `rgba(${hexToRgbInline(localAccent)}, ${localTheme === 'dark' ? '0.12' : '0.15'})`,
+                          color: localAccent,
+                          border: `1px solid ${localAccent}`
+                        }}
+                      >
+                        Active
+                      </div>
+                      <div
+                        className='accent-preview-chip solid'
+                        style={{ background: localAccent, color: '#000' }}
+                      >
+                        Button
+                      </div>
+                    </div>
                   </Row>
                 </Section>
               </>
@@ -221,7 +308,7 @@ export default function SettingsModal({ open, onClose }) {
         </div>
 
         <div className='settings-footer'>
-          <button className='settings-cancel-btn' onClick={onClose}>Cancel</button>
+          <button className='settings-cancel-btn' onClick={handleClose}>Cancel</button>
           <button className='settings-save-btn' onClick={save}>Save Changes</button>
         </div>
 

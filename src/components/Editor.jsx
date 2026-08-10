@@ -40,6 +40,46 @@ function fileToBase64(file) {
 export default function Editor({ onEditorReady, focusMode, onOpenAi }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [imageModalOpen, setImageModalOpen] = useState(false);
+
+  const fontMap = {
+    'geist':        "'Geist', system-ui, sans-serif",
+    'inter':        "'Inter', system-ui, sans-serif",
+    'lato':         "'Lato', system-ui, sans-serif",
+    'nunito':       "'Nunito', system-ui, sans-serif",
+    'dm-sans':      "'DM Sans', system-ui, sans-serif",
+    'plus-jakarta': "'Plus Jakarta Sans', system-ui, sans-serif",
+    'outfit':       "'Outfit', system-ui, sans-serif",
+    'merriweather': "'Merriweather', Georgia, serif",
+    'lora':         "'Lora', Georgia, serif",
+    'playfair':     "'Playfair Display', Georgia, serif",
+    'source-serif': "'Source Serif 4', Georgia, serif",
+    'eb-garamond':  "'EB Garamond', Georgia, serif",
+    'crimson':      "'Crimson Pro', Georgia, serif",
+    'mono':         "'JetBrains Mono', monospace",
+    'fira-code':    "'Fira Code', monospace",
+    'source-code':  "'Source Code Pro', monospace",
+    'ibm-plex':     "'IBM Plex Mono', monospace",
+    'serif':        "Georgia, serif",
+    'system':       "system-ui, sans-serif",
+  };
+
+  const applyFont = () => {
+    const key = localStorage.getItem('s_font') || 'geist';
+    const family = fontMap[key] || fontMap['geist'];
+    document.documentElement.style.setProperty('--editor-font', family);
+  };
+
+  useEffect(() => {
+    applyFont();
+    const onStorage = (e) => { if (e.key === 's_font') applyFont(); };
+    const onSaved = () => applyFont();
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('nenogram:settings-saved', onSaved);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('nenogram:settings-saved', onSaved);
+    };
+  }, []);
   const dropIndicatorRef = useRef(null);
   const editorScrollRef = useRef(null);
 

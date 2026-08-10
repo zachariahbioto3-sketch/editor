@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Lato:wght@300;400;700&family=Nunito:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@400;500&family=Fira+Code:wght@400;500&family=Source+Code+Pro:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
 :root {
   --bg-primary: #131313;
@@ -14,6 +14,23 @@
   --text-faint: #444444;
   --font-sans: 'Geist', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
+  --font-inter: 'Inter', system-ui, sans-serif;
+  --font-lato: 'Lato', system-ui, sans-serif;
+  --font-nunito: 'Nunito', system-ui, sans-serif;
+  --font-dm-sans: 'DM Sans', system-ui, sans-serif;
+  --font-plus-jakarta: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-outfit: 'Outfit', system-ui, sans-serif;
+  --font-merriweather: 'Merriweather', Georgia, serif;
+  --font-lora: 'Lora', Georgia, serif;
+  --font-playfair: 'Playfair Display', Georgia, serif;
+  --font-source-serif: 'Source Serif 4', Georgia, serif;
+  --font-eb-garamond: 'EB Garamond', Georgia, serif;
+  --font-crimson: 'Crimson Pro', Georgia, serif;
+  --font-fira-code: 'Fira Code', monospace;
+  --font-source-code: 'Source Code Pro', monospace;
+  --font-ibm-plex: 'IBM Plex Mono', monospace;
+  --font-serif: Georgia, serif;
+  --font-system: system-ui, sans-serif;
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
@@ -79,7 +96,8 @@ body { background: var(--bg-primary); color: var(--text-primary); font-family: v
 .editor-scroll { flex: 1; overflow-y: auto; display: flex; justify-content: center; padding: 48px 24px; }
 .editor-prose { width: 100%; max-width: 680px; }
 
-.tiptap-editor { outline: none; caret-color: var(--accent); font-family: var(--font-sans); font-size: 1.05rem; line-height: 1.85; color: var(--text-primary); min-height: 60vh; }
+.tiptap-editor {
+  font-family: var(--editor-font, var(--font-sans)); outline: none; caret-color: var(--accent); font-family: var(--font-sans); font-size: 1.05rem; line-height: 1.85; color: var(--text-primary); min-height: 60vh; }
 .tiptap-editor p { margin-bottom: 1.1rem; }
 .tiptap-editor h1 { font-size: 2rem; font-weight: 700; margin-bottom: 1rem; letter-spacing: -0.03em; color: var(--text-primary); }
 .tiptap-editor h2 { font-size: 1.45rem; font-weight: 600; margin-bottom: 0.875rem; letter-spacing: -0.02em; color: var(--text-primary); }
@@ -425,15 +443,22 @@ body { background: var(--bg-primary); color: var(--text-primary); font-family: v
 /* ── Settings-driven CSS vars ───────────────────────── */
 :root { --editor-font-size: 16px; }
 
-[data-font='sans']  .tiptap-editor { font-family: var(--font-sans); }
-[data-font='serif'] .tiptap-editor { font-family: Georgia, 'Times New Roman', serif; }
-[data-font='mono']  .tiptap-editor { font-family: var(--font-mono); }
+[data-font='sans']  .tiptap-editor {
+  font-family: var(--editor-font, var(--font-sans)); font-family: var(--font-sans); }
+[data-font='serif'] .tiptap-editor {
+  font-family: var(--editor-font, var(--font-sans)); font-family: Georgia, 'Times New Roman', serif; }
+[data-font='mono']  .tiptap-editor {
+  font-family: var(--editor-font, var(--font-sans)); font-family: var(--font-mono); }
 
-.tiptap-editor { font-size: var(--editor-font-size); }
+.tiptap-editor {
+  font-family: var(--editor-font, var(--font-sans)); font-size: var(--editor-font-size); }
 
-[data-line-height='compact'] .tiptap-editor { line-height: 1.4; }
-[data-line-height='normal']  .tiptap-editor { line-height: 1.85; }
-[data-line-height='relaxed'] .tiptap-editor { line-height: 2.2; }
+[data-line-height='compact'] .tiptap-editor {
+  font-family: var(--editor-font, var(--font-sans)); line-height: 1.4; }
+[data-line-height='normal']  .tiptap-editor {
+  font-family: var(--editor-font, var(--font-sans)); line-height: 1.85; }
+[data-line-height='relaxed'] .tiptap-editor {
+  font-family: var(--editor-font, var(--font-sans)); line-height: 2.2; }
 
 [data-width='narrow']  .editor-prose { max-width: 520px; }
 [data-width='medium']  .editor-prose { max-width: 720px; }
@@ -628,3 +653,78 @@ body { background: var(--bg-primary); color: var(--text-primary); font-family: v
 }
 
 .editor-scroll { position: relative; }
+
+/* ── Appearance: theme toggle ── */
+.settings-theme-toggle {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px;
+}
+.theme-mode-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.theme-mode-btn.active {
+  background: var(--bg-elevated);
+  color: var(--accent);
+}
+
+/* ── Appearance: color picker ── */
+.settings-accent-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.settings-color-picker {
+  width: 36px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px;
+  background: var(--bg-elevated);
+  cursor: pointer;
+}
+.settings-accent-hex {
+  font-size: 12px;
+  font-family: monospace;
+  color: var(--text-muted);
+}
+.settings-accent-reset {
+  font-size: 11px;
+  color: var(--text-faint);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.settings-accent-reset:hover { color: var(--text-muted); }
+
+/* ── Appearance: live preview ── */
+.settings-accent-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.accent-preview-bar {
+  width: 4px;
+  height: 28px;
+  border-radius: 2px;
+}
+.accent-preview-chip {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-weight: 500;
+}
