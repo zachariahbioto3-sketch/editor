@@ -227,19 +227,32 @@ export default function SettingsModal({ open, onClose }) {
                     </div>
                   </Row>
                   <Row label='Accent Color' hint='Applied to all interactive elements in real time'>
-                    <div className='settings-accent-wrap'>
-                      <input
-                        type='color'
-                        className='settings-color-picker'
-                        value={localAccent}
-                        onChange={e => handleAccentChange(e.target.value)}
-                      />
-                      <span className='settings-accent-hex'>{localAccent}</span>
-                      <button
-                        className='settings-accent-reset'
-                        onClick={() => handleAccentChange(defaultAccent)}
-                        title='Reset to default'
-                      >Reset</button>
+                    <div className='settings-accent-full'>
+                      <div className='settings-accent-presets'>
+                        {['#adc6ff','#74c0fc','#63e6be','#69db7c','#ffd43b','#ff922b','#ff6b6b','#f783ac','#da77f2','#9775fa','#ffffff','#888888'].map(c => (
+                          <button
+                            key={c}
+                            className={localAccent === c ? 'accent-preset active' : 'accent-preset'}
+                            style={{ background: c }}
+                            onClick={() => handleAccentChange(c)}
+                            title={c}
+                          />
+                        ))}
+                      </div>
+                      <div className='settings-accent-wrap'>
+                        <input
+                          type='color'
+                          className='settings-color-picker'
+                          value={localAccent}
+                          onChange={e => handleAccentChange(e.target.value)}
+                        />
+                        <span className='settings-accent-hex'>{localAccent}</span>
+                        <button
+                          className='settings-accent-reset'
+                          onClick={() => handleAccentChange(defaultAccent)}
+                          title='Reset to default'
+                        >Reset</button>
+                      </div>
                     </div>
                   </Row>
                   <Row label='Preview' hint='Current accent applied live'>

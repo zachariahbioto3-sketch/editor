@@ -1,36 +1,54 @@
 import { useState } from 'react';
-import { FileJson, Copy, Download, X } from 'lucide-react';
+import { FileJson, Copy, Download, X, FileText, Code } from 'lucide-react';
 
 export default function JsonPreview({ editor }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [format, setFormat] = useState('json');
 
   if (!editor) return null;
 
-  const json = editor.getJSON();
-  const jsonString = JSON.stringify(json, null, 2);
+  const getContent = () => {
+    if (format === 'json') return JSON.stringify(editor.getJSON(), null, 2);
+    if (format === 'html') return editor.getHTML();
+    if (format === 'txt') return editor.getText();
+    return '';
+  };
+
+  const getFilename = () => {
+    const title = localStorage.getItem('nenogram_title') || 'document';
+    if (format === 'json') return title + '.json';
+    if (format === 'html') return title + '.html';
+    if (format === 'txt') return title + '.txt';
+  };
+
+  const getMime = () => {
+    if (format === 'json') return 'application/json';
+    if (format === 'html') return 'text/html';
+    if (format === 'txt') return 'text/plain';
+  };
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(jsonString);
+    navigator.clipboard.writeText(getContent());
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleDownload = () => {
-    const blob = new Blob([jsonString], { type: 'application/json' });
+    const blob = new Blob([getContent()], { type: getMime() });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'nenogram-document.json';
+    a.download = getFilename();
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
     <>
-      <button className='statusbar-btn' onClick={() => setOpen(true)} title='View JSON Output'>
+      <button className='statusbar-btn' onClick={() => setOpen(true)} title='Export Document'>
         <FileJson size={13} />
-        <span>JSON</span>
+        <span>Export</span>
       </button>
 
       {open && (
@@ -39,9 +57,20 @@ export default function JsonPreview({ editor }) {
             <div className='json-modal-header'>
               <div className='json-modal-title'>
                 <span className='json-dot' />
-                Tiptap JSON Output
+                Export Document
               </div>
               <div className='json-modal-actions'>
+                <div className='export-format-tabs'>
+                  {['json', 'html', 'txt'].map(f => (
+                    <button
+                      key={f}
+                      className={format === f ? 'export-tab active' : 'export-tab'}
+                      onClick={() => setFormat(f)}
+                    >
+                      {f.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
                 <button className='json-btn' onClick={handleCopy}>
                   <Copy size={13} />
                   <span>{copied ? 'Copied!' : 'Copy'}</span>
@@ -56,7 +85,7 @@ export default function JsonPreview({ editor }) {
               </div>
             </div>
             <div className='json-modal-body'>
-              <pre className='json-content'>{jsonString}</pre>
+              <pre className='json-content'>{getContent()}</pre>
             </div>
           </div>
         </div>

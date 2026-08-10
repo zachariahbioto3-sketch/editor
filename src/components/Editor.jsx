@@ -24,6 +24,8 @@ import BubbleMenuAi from './BubbleMenuAi';
 import SearchReplace from './SearchReplace';
 import SlashCommand from './SlashCommand';
 import ImageModal from './ImageModal';
+import ShortcutsModal from './ShortcutsModal';
+import LinkPopover from './LinkPopover';
 
 const lowlight = createLowlight(common);
 const AUTOSAVE_KEY = 'nenogram_doc';
@@ -40,6 +42,9 @@ function fileToBase64(file) {
 export default function Editor({ onEditorReady, focusMode, onOpenAi }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false);
+  const [goal, setGoal] = useState(() => Number(localStorage.getItem('nn_goal') || 1000));
 
   const fontMap = {
     'geist':        "'Geist', system-ui, sans-serif",
@@ -198,6 +203,12 @@ export default function Editor({ onEditorReady, focusMode, onOpenAi }) {
         e.preventDefault();
         setSearchOpen(prev => !prev);
       }
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey) {
+        const tag = document.activeElement.tagName.toLowerCase();
+        if (tag !== 'input' && tag !== 'textarea') {
+          setShortcutsOpen(prev => !prev);
+        }
+      }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
@@ -244,7 +255,9 @@ export default function Editor({ onEditorReady, focusMode, onOpenAi }) {
   return (
     <div className='editor-container'>
       <BubbleMenuAi editor={editor} onOpenAi={onOpenAi} />
+      <LinkPopover editor={editor} />
       <SlashCommand editor={editor} />
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <ImageModal
         open={imageModalOpen}
         onClose={() => setImageModalOpen(false)}
@@ -269,11 +282,40 @@ export default function Editor({ onEditorReady, focusMode, onOpenAi }) {
           <EditorContent editor={editor} />
         </div>
       </div>
+      {goalOpen && (
+        <div className='goal-bar-wrap'>
+          <div className='goal-bar-track'>
+            <div
+              className='goal-bar-fill'
+              style={{ width: Math.min(100, Math.round((wordCount / goal) * 100)) + '%' }}
+            />
+          </div>
+          <span className='goal-bar-label'>{wordCount} / {goal} words ({Math.min(100, Math.round((wordCount / goal) * 100))}%)</span>
+        </div>
+      )}
       <div className='editor-statusbar'>
         <span>{wordCount} words</span>
         <span>{charCount} characters</span>
         <span>{readingTime} min read</span>
+        <button className='statusbar-btn' onClick={() => setGoalOpen(g => !g)} title='Word Count Goal'>
+          <span>Goal</span>
+        </button>
+        {goalOpen && (
+          <input
+            className='goal-input'
+            type='number'
+            min={100}
+            max={100000}
+            step={100}
+            value={goal}
+            onChange={e => { setGoal(Number(e.target.value)); localStorage.setItem('nn_goal', e.target.value); }}
+            title='Set word count goal'
+          />
+        )}
         <JsonPreview editor={editor} />
+        <button className='statusbar-btn' onClick={() => setShortcutsOpen(true)} title='Keyboard Shortcuts (?)'>
+          <span>?</span>
+        </button>
       </div>
     </div>
   );

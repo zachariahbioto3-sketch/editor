@@ -4,6 +4,10 @@ import Sidebar from './components/Sidebar';
 import AiPanel from './components/AiPanel';
 import SettingsModal from './components/SettingsModal';
 import { Focus, Sparkles, Settings } from 'lucide-react';
+import { loadTheme, applyTheme } from './themeStore';
+
+const _boot = loadTheme();
+applyTheme(_boot.theme, _boot.accent);
 
 const TITLE_KEY = 'nenogram_title';
 

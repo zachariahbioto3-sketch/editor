@@ -4,9 +4,10 @@ import {
   List, ListOrdered, Quote, Code2,
   Link, Image, Table, Minus,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
-  Undo, Redo, Search, Highlighter, Type, RotateCcw
+  Undo, Redo, Search, Highlighter, Type, RotateCcw, Smile
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import EmojiPicker from './EmojiPicker';
 
 function ToolbarButton({ onClick, active, title, children }) {
   return (
@@ -66,6 +67,14 @@ function HighlightPicker({ editor }) {
 
 export default function Toolbar({ editor, onSearchOpen, onImageOpen }) {
   if (!editor) return null;
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const emojiRef = useRef(null);
+
+  useEffect(() => {
+    const handler = (e) => { if (emojiRef.current && !emojiRef.current.contains(e.target)) setEmojiOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
 
   const addLink = () => {
     const url = window.prompt('Enter URL:');
@@ -106,6 +115,12 @@ export default function Toolbar({ editor, onSearchOpen, onImageOpen }) {
       <ToolbarButton onClick={() => editor.chain().focus().setHorizontalRule().run()} title='Divider'><Minus size={16} /></ToolbarButton>
       <Divider />
       <ToolbarButton onClick={onSearchOpen} title='Search & Replace (Ctrl+F)'><Search size={16} /></ToolbarButton>
+      <div className='color-picker-wrap' ref={emojiRef}>
+        <button className='toolbar-btn' title='Insert Emoji' onClick={() => setEmojiOpen(!emojiOpen)}>
+          <Smile size={16} />
+        </button>
+        {emojiOpen && <EmojiPicker editor={editor} onClose={() => setEmojiOpen(false)} />}
+      </div>
     </div>
   );
 }
